@@ -1,7 +1,8 @@
 import express from "express"
 import getCurrentUser from "../controllers/user.controller.js"
+import isAuth from "../middlewares/isAuth.js"
 const userRouter=express.Router()
 
-userRouter.post("/current",getCurrentUser)
+userRouter.post("/current",isAuth,getCurrentUser)
 
 export default userRouter
