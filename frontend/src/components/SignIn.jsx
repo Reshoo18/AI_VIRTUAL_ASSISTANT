@@ -13,7 +13,7 @@ import axios from "axios";
 const SignUp = () => {
   const navigate=useNavigate()
   const [showPassword,setShowPassword]=useState(false)
-  const {serverUrl}=useContext(userDataContext)
+  const {serverUrl,userData,setUserData}=useContext(userDataContext)
  
   const [email,setEmail]=useState("")
   const [password,setPassword]=useState("")
@@ -27,10 +27,11 @@ const SignUp = () => {
     try {
       let result=await axios.post(`${serverUrl}/api/auth/signin`,{
         email,password},{withCredentials:true})
-        console.log(result)
+          setUserData(result.data)
         setLoading(false)
     } catch (error) {
       console.log(error)
+      setUserData(null)
       setErr(error.response.data.message)
       setLoading(false)
     }

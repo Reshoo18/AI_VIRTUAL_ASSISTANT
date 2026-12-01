@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import  { createContext } from 'react'
 import axios from "axios"
+import { useEffect } from 'react'
 
 export const userDataContext = createContext()
 
@@ -10,14 +11,26 @@ function UserContext({children}) {
 
     const handleCurrentUser=async()=>{
         try {
-            const result =await axios.get(`${serverUrl}/api/user/current`)
+            const result =await axios.get(`${serverUrl}/api/user/current`,{withCredentials:true})
+            setUserData(result.data)
+            console.log(result.data)
         } catch (error) {
-            
+             console.log(error.response?.data)
         }
     }
+       useEffect(()=>{
+        console.log("UserContext is running")
+
+        handleCurrentUser()
+    },[])
+ 
     const value = {
-        serverUrl
+        serverUrl,
+         userData,
+    setUserData
+        
     }
+    
 
     return (
         <div>
