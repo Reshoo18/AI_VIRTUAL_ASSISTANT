@@ -1,4 +1,4 @@
-import React from 'react'
+import React, { useContext, useRef, useState } from 'react'
 import Card from './Card'
 import { RiImageAddLine } from "react-icons/ri"
 
@@ -9,8 +9,26 @@ import image4 from "../assets/image4.png"
 import image5 from "../assets/image5.png"
 import image6 from "../assets/image6.jpeg"
 import image7 from "../assets/image7.jpeg"
+import UserContext, { userDataContext } from '../context/UserContext'
 
 function Customize() {
+
+   const  {
+        serverUrl,
+         userData,
+    setUserData,
+    frontendImage,setFrontendImage,
+    backendImage,setBackendImage,
+    seletedImage,setFrontendImage
+        
+    }=useContext(userDataContext)
+ 
+   const inputImage=useRef()
+   const handleImage=(e)=>{
+    const file=e.target.files[0]
+    setBackendImage(file)
+    setFrontendImage(URL.createObjectURL(file))
+}
   return (
     <div className='w-full h-[100vh] bg-gradient-to-t from-[black] to-[#030353] flex justify-center items-center flex-col p-[20px]'>
 
@@ -28,8 +46,12 @@ function Customize() {
         <Card image={image7}/>
 
         <div className=' w-[70px] h-[140px] lg:w-[150px] lg:h-[250px] bg-[#020220] border-2 border-[#0000ff66] rounded-2xl overflow-hidden hover:shadow-2xl hover:shadow-blue-950 cursor-pointer hover:border-4 hover:border-white'>
-    <RiImageAddLine className='text-white w-[25px] h-[25px]'/>
+    <RiImageAddLine className='text-white w-[25px] h-[25px]' onClick={()=>inputImage.current.click()}/>
+      {!frontendImage && <RiImageAddLine className='text-white w-[25px] h-[25px]'/>}
+
+{frontendImage && <img src={frontendImage} className='h-full object-cover'/>}
 </div>
+   <input type="file" accept='image/*' ref={inputImage} hidden onChange={handleImage}/>
       </div>
     <button className='min-w-[150px] h-[60px] mt-[30px] text-black font-semibold bg-white rounded-full text-[19px]'>
     Next
