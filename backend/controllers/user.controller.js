@@ -1,6 +1,6 @@
 import User from "../models/user.model.js"
 
-const getCurrentUser=async(req,res)=>{
+ const getCurrentUser=async(req,res)=>{
 
     try {
         const userId=req.userId
@@ -12,8 +12,31 @@ const getCurrentUser=async(req,res)=>{
         return res.status(200).json(user)
     } catch (error) {
         console.log(error)
-        return res.status(400).jsom({message:"get gurrent user"})
+        return res.status(400).json({message:"Update Assistant err"})
     }
 }
 
-export default getCurrentUser
+
+ const updateAssistant=async(req,res)=>{
+    try {
+        const {assistantName, imageUrl} = req.body
+let assistantImage;
+
+if(req.file){
+    assistantImage = await uploadOnCloudinary(req.file.path)
+}else{
+    assistantImage = imageUrl
+}
+
+const user = await User.findByIdAndUpdate(req.userId, {
+    assistantName, assistantImage
+}, {new:true}).select("-password")
+
+return res.status(200).json(user)
+    } catch (error) {
+         console.log(error)
+        return res.status(400).json({message:"get gurrent user"})
+    }
+}
+
+export  {getCurrentUser,updateAssistant}

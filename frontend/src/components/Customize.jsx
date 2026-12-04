@@ -10,8 +10,11 @@ import image5 from "../assets/image5.png"
 import image6 from "../assets/image6.jpeg"
 import image7 from "../assets/image7.jpeg"
 import UserContext, { userDataContext } from '../context/UserContext'
+import { useNavigate } from 'react-router-dom'
+
 
 function Customize() {
+  const navigate=useNavigate()
 
    const  {
         serverUrl,
@@ -19,8 +22,7 @@ function Customize() {
     setUserData,
     frontendImage,setFrontendImage,
     backendImage,setBackendImage,
-    seletedImage,setFrontendImage
-        
+    selectedImage,setSelectedImage
     }=useContext(userDataContext)
  
    const inputImage=useRef()
@@ -45,17 +47,29 @@ function Customize() {
         <Card image={image6}/>
         <Card image={image7}/>
 
-        <div className=' w-[70px] h-[140px] lg:w-[150px] lg:h-[250px] bg-[#020220] border-2 border-[#0000ff66] rounded-2xl overflow-hidden hover:shadow-2xl hover:shadow-blue-950 cursor-pointer hover:border-4 hover:border-white'>
-    <RiImageAddLine className='text-white w-[25px] h-[25px]' onClick={()=>inputImage.current.click()}/>
-      {!frontendImage && <RiImageAddLine className='text-white w-[25px] h-[25px]'/>}
-
+       <div
+  className={`w-[70px] h-[140px] lg:w-[150px] lg:h-[250px]
+  bg-[#020220] border-2 border-[#0000ff66] rounded-2xl
+  overflow-hidden hover:shadow-2xl hover:shadow-blue-950
+  cursor-pointer hover:border-4 hover:border-white flex
+  items-center justify-center ${
+    selectedImage == "input"
+      ? "border-4 border-white shadow-2xl shadow-blue-950"
+      : null
+  }`}
+  onClick={() => {
+    inputImage.current.click()
+    setSelectedImage("input")
+  }}
+>
 {frontendImage && <img src={frontendImage} className='h-full object-cover'/>}
 </div>
    <input type="file" accept='image/*' ref={inputImage} hidden onChange={handleImage}/>
       </div>
-    <button className='min-w-[150px] h-[60px] mt-[30px] text-black font-semibold bg-white rounded-full text-[19px]'>
+    {selectedImage && <button className='min-w-[150px] h-[60px] mt-[30px] text-black font-semibold bg-white rounded-full text-[19px]'
+     onClick={()=>navigate("/Customize2")}>
     Next
-</button>
+</button>}
     </div>
   )
 }
