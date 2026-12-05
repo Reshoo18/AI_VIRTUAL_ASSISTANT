@@ -1,10 +1,36 @@
 import React, { useState } from 'react'
 import { useContext } from 'react'
 import { userDataContext } from '../context/UserContext'
+import axios from 'axios'
 
 const Customize2 = () => {
-    const {userData}=useContext(userDataContext)
-    const [assistantName,setAssistantName]=useState(userData?.AssistatName || "")
+  const {userData, backendImage, selectedImage, serverUrl,} = useContext(userDataContext)
+
+const [assistantName, setAssistantName] = useState(userData?.AssistantName || "")
+  const handleUpdateAssistant = async () => {
+    try {
+        let formData = new FormData()
+        formData.append("assistantName", assistantName)
+
+        if (backendImage) {
+            formData.append("assistantImage", backendImage)
+        } else {
+            formData.append("imageUrl", selectedImage)
+        }
+
+        const result = await axios.post(
+            `${serverUrl}/api/user/update`,
+            formData,
+            { withCredentials: true }
+        )
+
+        console.log(result.data)
+
+    } catch (error) {
+        console.log(error)
+    }
+}
+
  return (
   <div className='w-full h-[100vh] bg-gradient-to-t from-[black] to-[#030353] flex justify-center items-center flex-col p-[20px]'>
 
