@@ -30,7 +30,7 @@ if(req.file){
 
 const user = await User.findByIdAndUpdate(req.userId, {
     assistantName, assistantImage
-}, {new:true}).select("-password")
+}, {returnDocument: "after"}).select("-password")
 
 return res.status(200).json(user)
     } catch (error) {

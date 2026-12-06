@@ -2,12 +2,22 @@ import React, { useState } from 'react'
 import { useContext } from 'react'
 import { userDataContext } from '../context/UserContext'
 import axios from 'axios'
+import { useNavigate } from 'react-router-dom'
+import { MdKeyboardBackspace } from "react-icons/md"
 
 const Customize2 = () => {
-  const {userData, backendImage, selectedImage, serverUrl,} = useContext(userDataContext)
+   
+  const {userData, backendImage, selectedImage, serverUrl,setUserData } = useContext(userDataContext)
 
 const [assistantName, setAssistantName] = useState(userData?.AssistantName || "")
-  const handleUpdateAssistant = async () => {
+const [loading,setLoading]=useState(false)
+ const navigate=useNavigate()
+
+ const handleUpdateAssistant = async () => {
+    if (loading) return
+
+    setLoading(true)
+
     try {
         let formData = new FormData()
         formData.append("assistantName", assistantName)
@@ -25,15 +35,22 @@ const [assistantName, setAssistantName] = useState(userData?.AssistantName || ""
         )
 
         console.log(result.data)
+        setUserData(result.data)
 
     } catch (error) {
         console.log(error)
+    } finally {
+        setLoading(false)
     }
 }
 
  return (
   <div className='w-full h-[100vh] bg-gradient-to-t from-[black] to-[#030353] flex justify-center items-center flex-col p-[20px]'>
 
+<MdKeyboardBackspace
+  className='absolute top-[30px] left-[30px] text-white w-[25px] h-[25px]'
+  onClick={() => navigate(-1)}
+/>
     <h1 className='text-white mb-[40px] text-[30px] text-center'>
       Enter Your <span className='text-blue-200'>Assistant Name</span>
     </h1>
@@ -46,15 +63,17 @@ const [assistantName, setAssistantName] = useState(userData?.AssistantName || ""
   onChange={(e) => setAssistantName(e.target.value)}
   value={assistantName}
 />
-
-{assistantName && 
+{assistantName && (
   <button
     className='min-w-[300px] h-[60px] mt-[30px] text-black font-semibold cursor-pointer bg-white rounded-full text-[19px]'
-    // onClick={() => navigate("/customize2")}
+    disabled={loading}
+    onClick={() => {
+      handleUpdateAssistant()
+    }}
   >
-    Finally Create Your Assistant
+    {!loading ? "Finally Create Your Assistant" : "Loading..."}
   </button>
-}
+)}
 
   </div>
 )
