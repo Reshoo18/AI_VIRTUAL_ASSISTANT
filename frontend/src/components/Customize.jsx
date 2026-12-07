@@ -1,6 +1,7 @@
 import React, { useContext, useRef, useState } from 'react'
 import Card from './Card'
 import { RiImageAddLine } from "react-icons/ri"
+import { MdKeyboardBackspace } from "react-icons/md"
 
 import image1 from "../assets/image1.png"
 import image2 from "../assets/image2.jpg"
@@ -33,6 +34,10 @@ function Customize() {
 }
   return (
     <div className='w-full h-[100vh] bg-gradient-to-t from-[black] to-[#030353] flex justify-center items-center flex-col p-[20px]'>
+      <MdKeyboardBackspace
+        className='absolute top-[30px] left-[30px] text-white w-[25px] h-[25px]'
+        onClick={() => navigate("/")}
+      />
 
     <h1 className='text-white mb-[30px] text-[30px] text-center'>
         Select your <span>Assistant Image</span>

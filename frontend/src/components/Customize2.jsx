@@ -49,7 +49,7 @@ const [loading,setLoading]=useState(false)
 
 <MdKeyboardBackspace
   className='absolute top-[30px] left-[30px] text-white w-[25px] h-[25px]'
-  onClick={() => navigate(-1)}
+  onClick={() => navigate("/customize")}
 />
     <h1 className='text-white mb-[40px] text-[30px] text-center'>
       Enter Your <span className='text-blue-200'>Assistant Name</span>
