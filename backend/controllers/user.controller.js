@@ -56,9 +56,7 @@ export const askToAssistant = async (req, res) => {
         const assistantName = user.assistantName
 
         const result = await geminiResponse(
-            command,
-            userName,
-            assistantName
+            command, userName, assistantName
         )
 
         const jsonMatch = result.match(/{[\s\S]*}/)
@@ -70,16 +68,69 @@ export const askToAssistant = async (req, res) => {
         }
 
         const gemResult = JSON.parse(jsonMatch[0])
+        const type = gemResult.type
+        const userInput = gemResult.userInput || gemResult.userinput
 
-        return res.status(200).json(gemResult)
+        switch (type) {
+
+            case "get_date":
+            case "get-date":
+                return res.json({
+                    type,
+                    userInput,
+                    response: `current date is ${moment().format("YYYY-MM-DD")}`
+                })
+
+            case "get_time":
+            case "get-time":
+                return res.json({
+                    type,
+                    userInput,
+                    response: `current time is ${moment().format("hh:mm A")}`
+                })
+
+            case "get_day":
+            case "get-day":
+                return res.json({
+                    type,
+                    userInput,
+                    response: `today is ${moment().format("dddd")}`
+                })
+
+            case "get_month":
+            case "get-month":
+                return res.json({
+                    type,
+                    userInput,
+                    response: `current month is ${moment().format("MMMM")}`
+                })
+
+            case "google_search":
+            case "youtube_search":
+            case "youtube_play":
+            case "general":
+            case "calculator_open":
+            case "instagram_open":
+            case "facebook_open":
+            case "weather-show":
+                return res.json({
+                    type,
+                    userInput,
+                    response: gemResult.response
+                })
+
+            default:
+                return res.status(400).json({
+                    response: "I didn't understand your command"
+                })
+        }
 
     } catch (error) {
         console.log(error)
 
         return res.status(500).json({
-            message: "askToAssistant error"
+            response: "askToAssistant error"
         })
     }
 }
-
-export  {getCurrentUser,updateAssistant}
+export  {getCurrentUser,updateAssistant }
