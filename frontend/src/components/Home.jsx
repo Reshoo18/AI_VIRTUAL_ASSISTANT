@@ -1,4 +1,4 @@
-import React, { useContext } from 'react'
+import React, { useContext, useEffect } from 'react'
 import { userDataContext } from '../context/UserContext'
 import { useNavigate } from 'react-router-dom'
 import axios from 'axios'
@@ -20,6 +20,23 @@ const handleLogOut = async () => {
         console.log(error)
     }
 }
+
+    useEffect(() => {
+
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition
+
+    const recognition = new SpeechRecognition()
+
+    recognition.continuous = true
+    recognition.lang = 'en-US'
+
+    recognition.onresult = (e) => {
+        console.log(e)
+    }
+
+    recognition.start()
+
+}, [])
 
     return (
         <div className='w-full h-[100vh] bg-gradient-to-t from-[black] to-[#02023d] flex justify-center items-center flex-col'>
