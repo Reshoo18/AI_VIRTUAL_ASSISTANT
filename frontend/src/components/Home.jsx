@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router-dom'
 import axios from 'axios'
 
 function Home() {
-    const {userData, serverUrl, setUserData} = useContext(userDataContext)
+    const {userData, serverUrl, setUserData,getGeminiResponse} = useContext(userDataContext)
 const navigate = useNavigate()
 
 const handleLogOut = async () => {
@@ -21,22 +21,46 @@ const handleLogOut = async () => {
     }
 }
 
-    useEffect(() => {
+ useEffect(() => {
+
+    if (!userData?.assistantName) return
 
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition
+
+    if (!SpeechRecognition) {
+        console.log("Speech Recognition not supported")
+        return
+    }
 
     const recognition = new SpeechRecognition()
 
     recognition.continuous = true
     recognition.lang = 'en-US'
 
-    recognition.onresult = (e) => {
-        console.log(e)
+    recognition.onresult = async (e) => {
+
+        const transcript = e.results[e.results.length - 1][0].transcript.trim()
+
+        console.log("heard : " + transcript)
+
+        if (transcript.toLowerCase().includes(userData.assistantName.toLowerCase())) {
+            try {
+                const data = await getGeminiResponse(transcript)
+                console.log(data)
+            } catch (error) {
+                console.log(error)
+            }
+        }
     }
 
     recognition.start()
 
-}, [])
+    return () => {
+        recognition.onresult = null
+        recognition.stop()
+    }
+
+}, [userData?.assistantName, getGeminiResponse])
 
     return (
         <div className='w-full h-[100vh] bg-gradient-to-t from-[black] to-[#02023d] flex justify-center items-center flex-col'>
