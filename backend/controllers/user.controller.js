@@ -56,7 +56,7 @@ export const askToAssistant = async (req, res) => {
         const assistantName = user.assistantName
 
         const result = await geminiResponse(
-            command, userName, assistantName
+            command, assistantName,userName
         )
 
         const jsonMatch = result.match(/{[\s\S]*}/)

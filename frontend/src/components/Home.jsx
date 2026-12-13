@@ -21,6 +21,11 @@ const handleLogOut = async () => {
     }
 }
 
+const speak=(text)=>{
+    const utterence=new SpeechSynthesisUtterance(text)
+    window.SpeechSynthesis.speak(utterence)
+}
+
  useEffect(() => {
 
     if (!userData?.assistantName) return
@@ -47,6 +52,7 @@ const handleLogOut = async () => {
             try {
                 const data = await getGeminiResponse(transcript)
                 console.log(data)
+                speak(data.response)
             } catch (error) {
                 console.log(error)
             }
