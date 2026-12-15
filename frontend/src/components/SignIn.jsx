@@ -10,7 +10,7 @@ import axios from "axios";
 
 
  
-const SignUp = () => {
+const SignIn = () => {
   const navigate=useNavigate()
   const [showPassword,setShowPassword]=useState(false)
   const {serverUrl,userData,setUserData}=useContext(userDataContext)
@@ -30,12 +30,12 @@ const SignUp = () => {
           setUserData(result.data)
         setLoading(false)
         navigate("/")
-    } catch (error) {
-      console.log(error)
-      setUserData(null)
-      setErr(error.response.data.message)
-      setLoading(false)
-    }
+    }catch (error) {
+    console.log(error.response?.data)
+    setUserData(null)
+    setErr(error.response?.data?.message || "Sign In Failed")
+    setLoading(false)
+}
   }
   return (
     <div className='w-full h-[100vh] bg-cover flex justify-center items-center' style={{backgroundImage:`url(${bg})`}}>
@@ -59,7 +59,7 @@ const SignUp = () => {
 {!showPassword && <IoEye className="absolute top-[20px] right-[20px] text-white cursor-pointer" onClick={()=>{setShowPassword(true)}}/>}
  {showPassword && <IoEyeOff className="absolute top-[20px] right-[20px] text-white cursor-pointer" onClick={()=>{setShowPassword(false)}}/>}
   </div>
-  {err.length>0 && <p className="text-red-500">*{err}</p> }
+  {err && <p className="text-red-500">*{err}</p>}
   <button type="submit" className="min-w-[150px] h-[60px] mt-[30px] text-black bg-white rounded-full test-[19px]" disabled={loading}>{loading?"Loading..":"Sign In"}</button>
     <p className="min-w-[150px] h-[60px]  text-white  rounded-full test-[25px] " onClick={()=>navigate('/signup')}>want to create new account? <span className="text-blue-300">Sign Up</span></p>
 </form>
@@ -67,4 +67,4 @@ const SignUp = () => {
   )
 }
 
-export default SignUp
+export default SignIn
