@@ -73,7 +73,7 @@ export const askToAssistant = async (req, res) => {
 
         switch (type) {
 
-            case "get_date":
+            case "get-date":
             case "get-date":
                 return res.json({
                     type,
@@ -81,7 +81,7 @@ export const askToAssistant = async (req, res) => {
                     response: `current date is ${moment().format("YYYY-MM-DD")}`
                 })
 
-            case "get_time":
+            case "get-time":
             case "get-time":
                 return res.json({
                     type,
@@ -89,7 +89,7 @@ export const askToAssistant = async (req, res) => {
                     response: `current time is ${moment().format("hh:mm A")}`
                 })
 
-            case "get_day":
+            case "get-day":
             case "get-day":
                 return res.json({
                     type,
@@ -97,7 +97,7 @@ export const askToAssistant = async (req, res) => {
                     response: `today is ${moment().format("dddd")}`
                 })
 
-            case "get_month":
+            case "get-month":
             case "get-month":
                 return res.json({
                     type,
@@ -105,13 +105,13 @@ export const askToAssistant = async (req, res) => {
                     response: `current month is ${moment().format("MMMM")}`
                 })
 
-            case "google_search":
-            case "youtube_search":
-            case "youtube_play":
+            case "google-search":
+            case "youtube-search":
+            case "youtube-play":
             case "general":
-            case "calculator_open":
-            case "instagram_open":
-            case "facebook_open":
+            case "calculator-open":
+            case "instagram-open":
+            case "facebook-open":
             case "weather-show":
                 return res.json({
                     type,

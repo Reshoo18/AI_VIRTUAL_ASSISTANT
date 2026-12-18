@@ -39,17 +39,17 @@ Your task is to understand the user's natural language input and respond with a 
 Available types:
 
 - "general": if it's a factual or informational question.
-- "google_search": if user wants to search something on Google.
-- "youtube_search": if user wants to search something on YouTube.
-- "youtube_play": if user wants to directly play a video or song.
-- "calculator_open": if user wants to open a calculator.
-- "instagram_open": if user wants to open Instagram.
-- "facebook_open": if user wants to open Facebook.
+- "google-search": if user wants to search something on Google.
+- "youtube-search": if user wants to search something on YouTube.
+- "youtube-play": if user wants to directly play a video or song.
+- "calculator-open": if user wants to open a calculator.
+- "instagram-open": if user wants to open Instagram.
+- "facebook-open": if user wants to open Facebook.
 - "weather-show": if user wants to know weather.
-- "get_time": if user asks for current time.
-- "get_date": if user asks for today's date.
-- "get_day": if user asks what day it is.
-- "get_month": if user asks for the current month.
+- "get-time": if user asks for current time.
+- "get-date": if user asks for today's date.
+- "get-day": if user asks what day it is.
+- "get-month": if user asks for the current month.
 
 Instructions:
 
