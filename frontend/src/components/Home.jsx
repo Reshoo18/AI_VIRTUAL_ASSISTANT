@@ -34,6 +34,43 @@ function Home() {
         window.speechSynthesis.speak(utterance)
     }
 
+
+const handleCommand = (data) => {
+    const { type, userInput, response } = data;
+
+    speak(response);
+
+    if (type === 'google_search') {
+        const query = encodeURIComponent(userInput);
+        window.open(`https://www.google.com/search?q=${query}`, '_blank');
+    }
+
+    if (type === 'calculator_open') {
+        window.open('https://www.google.com/search?q=calculator', '_blank');
+    }
+
+    if (type === "instagram_open") {
+        window.open('https://www.instagram.com/', '_blank');
+    }
+
+    // Facebook open
+    if (type === 'facebook_open') {
+        window.open('https://www.facebook.com/', '_blank');
+    }
+
+    // Weather search
+    if (type === "weather_show") {
+        window.open('https://www.google.com/search?q=weather', '_blank');
+    }
+
+    // YouTube search and play
+    if (type === 'youtube_search' || type === 'youtube_play') {
+        const query = encodeURIComponent(userInput);
+        window.open(`https://www.youtube.com/results?search_query=${query}`, '_blank');
+    }
+};
+
+
     useEffect(() => {
 
         if (!userData?.assistantName) return
