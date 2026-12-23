@@ -30,9 +30,17 @@ function Home() {
     const recognitionRef = useRef(null)
     const assistantTab = useRef(null)
 
+    const safeRecognitionRef = useRef(null)
+    const restartTimeoutRef = useRef(null)
+    const networkErrorRef = useRef(false)
+    const permissionDeniedRef = useRef(false)
+    const processingRef = useRef(false)
+
     // Logout Function
     const handleLogOut = async () => {
+
         try {
+
             await axios.get(`${serverUrl}/api/auth/logout`, {
                 withCredentials: true
             })
@@ -41,7 +49,9 @@ function Home() {
             navigate("/signin")
 
         } catch (error) {
+
             console.log("Logout Error:", error)
+
         }
     }
 
@@ -73,30 +83,27 @@ function Home() {
 
             console.log("Speech ended")
 
-            setTimeout(() => {
-
-                const recognition = recognitionRef.current
+            restartTimeoutRef.current = setTimeout(() => {
 
                 if (
-                    recognition &&
-                    !isRecognizingRef.current &&
-                    !isSpeakingRef.current
+                    !isSpeakingRef.current &&
+                    !isRecognizingRef.current
                 ) {
-                    try {
-                        recognition.start()
-                    } catch (err) {
-                        if (err.name !== "InvalidStateError") {
-                            console.error("Recognition restart error:", err)
-                        }
-                    }
+                    safeRecognitionRef.current?.()
                 }
 
             }, 1000)
         }
 
         utterance.onerror = (event) => {
+
             console.log("Speech Error:", event.error)
+
             isSpeakingRef.current = false
+
+            restartTimeoutRef.current = setTimeout(() => {
+                safeRecognitionRef.current?.()
+            }, 1000)
         }
 
         synth.speak(utterance)
@@ -109,6 +116,7 @@ function Home() {
             assistantTab.current &&
             !assistantTab.current.closed
         ) {
+
             assistantTab.current.focus()
             return
         }
@@ -116,6 +124,7 @@ function Home() {
         const tab = window.open('about:blank', '_blank')
 
         if (!tab) {
+
             alert("Please allow popups for this website")
             return
         }
@@ -170,6 +179,7 @@ function Home() {
     const handleCommand = (data) => {
 
         if (!data) {
+
             console.log("No command received")
             return
         }
@@ -252,10 +262,12 @@ function Home() {
         }
 
         else {
+
             console.log("Unknown command:", type)
+
         }
 
-        // Speak only once
+        // Speak Response
         speak(response)
     }
 
@@ -269,6 +281,7 @@ function Home() {
             window.webkitSpeechRecognition
 
         if (!SpeechRecognition) {
+
             console.log("Speech Recognition not supported")
             return
         }
@@ -286,7 +299,8 @@ function Home() {
 
             if (
                 !isSpeakingRef.current &&
-                !isRecognizingRef.current
+                !isRecognizingRef.current &&
+                !permissionDeniedRef.current
             ) {
 
                 try {
@@ -297,13 +311,20 @@ function Home() {
 
                 } catch (err) {
 
-                    if (err.name !== "InvalidStateError") {
-                        console.error("Start error:", err)
-                    }
+                    if (err.name === "InvalidStateError") {
 
+                        console.log("Recognition already running")
+
+                    } else {
+
+                        console.error("Start error:", err)
+
+                    }
                 }
             }
         }
+
+        safeRecognitionRef.current = safeRecognition
 
         // Recognition Started
         recognition.onstart = () => {
@@ -311,6 +332,8 @@ function Home() {
             console.log("Recognition Started")
 
             isRecognizingRef.current = true
+
+            networkErrorRef.current = false
 
             setListening(true)
         }
@@ -324,10 +347,16 @@ function Home() {
 
             setListening(false)
 
-            if (!isSpeakingRef.current) {
+            if (
+                !isSpeakingRef.current &&
+                !networkErrorRef.current &&
+                !permissionDeniedRef.current
+            ) {
 
-                setTimeout(() => {
+                restartTimeoutRef.current = setTimeout(() => {
+
                     safeRecognition()
+
                 }, 1000)
 
             }
@@ -338,12 +367,25 @@ function Home() {
 
             console.log("Speech Recognition Error:", e.error)
 
+            if (e.error === "network") {
+
+                networkErrorRef.current = true
+
+                console.log(
+                    "Network issue: Will retry through fallback"
+                )
+            }
+
             if (
                 e.error === "not-allowed" ||
                 e.error === "service-not-allowed"
             ) {
+
+                permissionDeniedRef.current = true
+
                 console.log("Microphone permission denied")
             }
+
         }
 
         // Recognition Result
@@ -359,11 +401,15 @@ function Home() {
                 userData.assistantName
             )
 
+            if (processingRef.current) return
+
             if (
                 transcript.toLowerCase().includes(
                     userData.assistantName.trim().toLowerCase()
                 )
             ) {
+
+                processingRef.current = true
 
                 try {
 
@@ -381,6 +427,11 @@ function Home() {
                     console.log("Gemini Error:", error)
 
                     speak("Sorry, something went wrong")
+
+                } finally {
+
+                    processingRef.current = false
+
                 }
             }
         }
@@ -388,8 +439,30 @@ function Home() {
         // Start Listening
         safeRecognition()
 
+        // Fallback Mechanism
+        const fallback = setInterval(() => {
+
+            if (
+                !isSpeakingRef.current &&
+                !isRecognizingRef.current &&
+                !permissionDeniedRef.current
+            ) {
+
+                console.log("Fallback: Restarting recognition")
+
+                safeRecognition()
+            }
+
+        }, 10000)
+
         // Cleanup
         return () => {
+
+            console.log("Cleaning up recognition")
+
+            clearInterval(fallback)
+
+            clearTimeout(restartTimeoutRef.current)
 
             recognition.onresult = null
             recognition.onstart = null
@@ -398,12 +471,17 @@ function Home() {
 
             recognition.stop()
 
+            setListening(false)
+
             recognitionRef.current = null
 
+            safeRecognitionRef.current = null
+
             isRecognizingRef.current = false
+            isSpeakingRef.current = false
+            processingRef.current = false
 
             window.speechSynthesis.cancel()
-
         }
 
     }, [userData?.assistantName, getGeminiResponse])
@@ -463,12 +541,13 @@ function Home() {
 
             <h2 className='text-white text-[16px] mt-[15px]'>
 
-                {listening ? "Jarvis is Listening..." : "Jarvis is Waiting..."}
+                {listening
+                    ? "Jarvis is Listening..."
+                    : "Jarvis is Waiting..."}
 
             </h2>
 
         </div>
-
     )
 }
 
