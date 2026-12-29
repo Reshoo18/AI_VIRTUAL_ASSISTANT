@@ -1,635 +1,388 @@
 
-import React, {
-    useContext,
-    useEffect,
-    useRef,
-    useState
-} from 'react'
-
-import { userDataContext } from '../context/UserContext'
-import { useNavigate } from 'react-router-dom'
-import axios from 'axios'
+import React, { useContext, useEffect, useRef, useState } from "react";
+import { userDataContext } from "../context/UserContext";
+import { useNavigate } from "react-router-dom";
+import axios from "axios";
 
 function Home() {
+  const {
+    userData,
+    serverUrl,
+    setUserData,
+    getGeminiResponse
+  } = useContext(userDataContext);
 
-    const {
-        userData,
-        serverUrl,
-        setUserData,
-        getGeminiResponse
-    } = useContext(userDataContext)
+  const navigate = useNavigate();
 
-    const navigate = useNavigate()
+  const [listening, setListening] = useState(false);
+  const [isSpeaking, setIsSpeaking] = useState(false);
+  const [assistantStarted, setAssistantStarted] = useState(false);
+  const [heardText, setHeardText] = useState("");
+  const [assistantMessage, setAssistantMessage] = useState(
+    "Hello! I am Jarvis. How can I help you?"
+  );
 
-    const [listening, setListening] = useState(false)
-    const [assistantStarted, setAssistantStarted] = useState(false)
-    const [isSpeaking, setIsSpeaking] = useState(false)
+  const recognitionRef = useRef(null);
+  const startedRef = useRef(false);
+  const processingRef = useRef(false);
+  const speakingRef = useRef(false);
 
-    const [heardText, setHeardText] = useState("")
-    const [assistantMessage, setAssistantMessage] = useState("")
-    const [pendingLink, setPendingLink] = useState(null)
+  // Voice response
+  const speak = (text) => {
+    if (!text) return;
 
-    const recognitionRef = useRef(null)
-    const safeRecognitionRef = useRef(null)
+    window.speechSynthesis.cancel();
 
-    const isSpeakingRef = useRef(false)
-    const isRecognizingRef = useRef(false)
-    const assistantStartedRef = useRef(false)
-    const processingRef = useRef(false)
+    const utterance = new SpeechSynthesisUtterance(text);
+    utterance.lang = "en-IN";
+    utterance.rate = 1;
+    utterance.pitch = 1;
 
-    const restartTimeoutRef = useRef(null)
-    const permissionDeniedRef = useRef(false)
+    utterance.onstart = () => {
+      speakingRef.current = true;
+      setIsSpeaking(true);
+    };
 
-    // LOGOUT
-    const handleLogOut = async () => {
-        stopAssistant()
+    utterance.onend = () => {
+      speakingRef.current = false;
+      setIsSpeaking(false);
+    };
 
-        try {
-            await axios.get(`${serverUrl}/api/auth/logout`, {
-                withCredentials: true
-            })
+    utterance.onerror = () => {
+      speakingRef.current = false;
+      setIsSpeaking(false);
+    };
 
-            setUserData(null)
-            navigate('/signin')
+    window.speechSynthesis.speak(utterance);
+  };
 
-        } catch (error) {
-            console.log("Logout Error:", error)
-        }
+  // Website URL generator
+  const getWebsiteUrl = (data) => {
+    const type = (data?.type || "").toLowerCase();
+    const query = encodeURIComponent(data?.userInput || "");
+
+    if (
+      type === "youtube-search" ||
+      type === "youtube_search" ||
+      type === "youtube-play" ||
+      type === "youtube_play"
+    ) {
+      return `https://www.youtube.com/results?search_query=${query}`;
     }
 
-    // START ASSISTANT
-    const startAssistant = () => {
-
-        assistantStartedRef.current = true
-        permissionDeniedRef.current = false
-
-        setAssistantStarted(true)
-        setHeardText("")
-        setPendingLink(null)
-
-        setAssistantMessage("Hello! How can I help you?")
+    if (type === "google-search" || type === "google_search") {
+      return `https://www.google.com/search?q=${query}`;
     }
 
-    // STOP ASSISTANT
-    const stopAssistant = () => {
-
-        assistantStartedRef.current = false
-
-        setAssistantStarted(false)
-        setListening(false)
-        setIsSpeaking(false)
-
-        isSpeakingRef.current = false
-        isRecognizingRef.current = false
-        processingRef.current = false
-
-        clearTimeout(restartTimeoutRef.current)
-
-        window.speechSynthesis.cancel()
-
-        recognitionRef.current?.stop()
-
-        setAssistantMessage("Assistant stopped.")
+    if (type === "instagram-open" || type === "instagram_open") {
+      return "https://www.instagram.com/";
     }
 
-    // SPEAK FUNCTION
-    const speak = (text) => {
-
-        if (!text) return
-
-        window.speechSynthesis.cancel()
-
-        isSpeakingRef.current = true
-        setIsSpeaking(true)
-
-        recognitionRef.current?.stop()
-
-        const utterance = new SpeechSynthesisUtterance(text)
-
-        utterance.lang = "en-IN"
-        utterance.rate = 1
-        utterance.pitch = 1
-
-        utterance.onend = () => {
-
-            isSpeakingRef.current = false
-            setIsSpeaking(false)
-
-            if (assistantStartedRef.current) {
-
-                restartTimeoutRef.current = setTimeout(() => {
-                    safeRecognitionRef.current?.()
-                }, 1000)
-            }
-        }
-
-        utterance.onerror = () => {
-
-            isSpeakingRef.current = false
-            setIsSpeaking(false)
-
-            if (assistantStartedRef.current) {
-                safeRecognitionRef.current?.()
-            }
-        }
-
-        window.speechSynthesis.speak(utterance)
+    if (type === "facebook-open" || type === "facebook_open") {
+      return "https://www.facebook.com/";
     }
 
-    // OPEN WEBSITE IN NEW TAB
-    const openWebsite = (url) => {
-
-        console.log("Opening:", url)
-
-        const newTab = window.open(url, "_blank")
-
-        if (newTab) {
-
-            newTab.opener = null
-            setPendingLink(null)
-
-        } else {
-
-            // Popup blocked: show manual open button
-            setPendingLink(url)
-
-            setAssistantMessage(
-                "Browser blocked the new tab. Click Open Website below."
-            )
-        }
+    if (type === "spotify-search" || type === "spotify_search") {
+      return `https://open.spotify.com/search/${query}`;
     }
 
-    // HANDLE GEMINI COMMAND
-    const handleCommand = (data) => {
+    if (type === "spotify-open" || type === "spotify_open") {
+      return "https://open.spotify.com/";
+    }
 
-        if (!data) return
+    return null;
+  };
 
-        const {
-            type,
-            userInput,
-            response
-        } = data
+  // Directly open website in a new tab
+  const openWebsite = (url) => {
+    if (!url) return;
 
-        console.log("Command Type:", type)
-        console.log("User Input:", userInput)
+    window.open(url, "_blank", "noopener,noreferrer");
+  };
 
-        const commandType = type?.toLowerCase()
+  // Process Gemini response
+  const handleCommand = async (data) => {
+    if (!data) return;
 
-        let targetUrl = null
+    let result = data;
 
-        // YOUTUBE SEARCH
-        if (
-            commandType === "youtube-search" ||
-            commandType === "youtube_search" ||
-            commandType === "youtube-play" ||
-            commandType === "youtube_play"
-        ) {
+    if (typeof result === "string") {
+      try {
+        result = JSON.parse(result);
+      } catch {
+        result = {
+          response: result,
+          type: "general"
+        };
+      }
+    }
 
-            const query = encodeURIComponent(userInput || "")
+    const response =
+      result.response ||
+      "Okay, I am processing your command.";
 
-            targetUrl = query
-                ? `https://www.youtube.com/results?search_query=${query}`
-                : "https://www.youtube.com/"
+    setAssistantMessage(response);
+
+    // Open website automatically
+    const url = getWebsiteUrl(result);
+
+    if (url) {
+      openWebsite(url);
+    }
+
+    speak(response);
+  };
+
+  // Get response from Gemini
+  const processCommand = async (command) => {
+    if (!command || processingRef.current) return;
+
+    processingRef.current = true;
+
+    try {
+      setHeardText(command);
+      setAssistantMessage("Thinking...");
+
+      const result = await getGeminiResponse(command);
+
+      await handleCommand(result);
+    } catch (error) {
+      console.error("Gemini Error:", error);
+      setAssistantMessage("Sorry, something went wrong.");
+      speak("Sorry, something went wrong.");
+    } finally {
+      processingRef.current = false;
+    }
+  };
+
+  // Start assistant
+  const startAssistant = () => {
+    const SpeechRecognition =
+      window.SpeechRecognition ||
+      window.webkitSpeechRecognition;
+
+    if (!SpeechRecognition) {
+      alert("Your browser does not support speech recognition.");
+      return;
+    }
+
+    if (recognitionRef.current) {
+      recognitionRef.current.stop();
+    }
+
+    const recognition = new SpeechRecognition();
+
+    recognition.lang = "en-IN";
+    recognition.continuous = true;
+    recognition.interimResults = false;
+
+    recognition.onstart = () => {
+      setListening(true);
+    };
+
+    recognition.onresult = (event) => {
+      const lastResult =
+        event.results[event.results.length - 1];
+
+      if (lastResult.isFinal) {
+        const transcript =
+          lastResult[0].transcript.trim();
+
+        if (transcript) {
+          processCommand(transcript);
         }
+      }
+    };
 
-        // GOOGLE SEARCH
-        else if (
-            commandType === "google-search" ||
-            commandType === "google_search"
-        ) {
+    recognition.onerror = (event) => {
+      console.error("Speech Recognition Error:", event.error);
 
-            const query = encodeURIComponent(userInput || "")
-
-            targetUrl = `https://www.google.com/search?q=${query}`
-        }
-
-        // INSTAGRAM
-        else if (
-            commandType === "instagram-open" ||
-            commandType === "instagram_open"
-        ) {
-
-            targetUrl = "https://www.instagram.com/"
-        }
-
-        // FACEBOOK
-        else if (
-            commandType === "facebook-open" ||
-            commandType === "facebook_open"
-        ) {
-
-            targetUrl = "https://www.facebook.com/"
-        }
-
-        // WEATHER
-        else if (
-            commandType === "weather-show" ||
-            commandType === "weather_show"
-        ) {
-
-            const query = encodeURIComponent(
-                userInput || "today weather"
-            )
-
-            targetUrl = `https://www.google.com/search?q=${query}`
-        }
-
-        // CALCULATOR
-        else if (
-            commandType === "calculator-open" ||
-            commandType === "calculator_open"
-        ) {
-
-            targetUrl = "https://www.google.com/search?q=calculator"
-        }
-
+      if (event.error === "not-allowed") {
         setAssistantMessage(
-            response || "Command completed."
-        )
+          "Please allow microphone permission."
+        );
+        stopAssistant();
+      }
+    };
 
-        // Open website immediately after Gemini response
-        if (targetUrl) {
-            openWebsite(targetUrl)
-        }
+    recognition.onend = () => {
+      setListening(false);
 
-        if (response) {
-            speak(response)
-        }
+      if (startedRef.current && !speakingRef.current) {
+        setTimeout(() => {
+          if (startedRef.current) {
+            try {
+              recognition.start();
+            } catch (error) {
+              console.log("Recognition restart:", error);
+            }
+          }
+        }, 500);
+      }
+    };
+
+    recognitionRef.current = recognition;
+    startedRef.current = true;
+    setAssistantStarted(true);
+
+    try {
+      recognition.start();
+    } catch (error) {
+      console.error(error);
+    }
+  };
+
+  // Stop assistant
+  const stopAssistant = () => {
+    startedRef.current = false;
+    setAssistantStarted(false);
+    setListening(false);
+
+    if (recognitionRef.current) {
+      recognitionRef.current.stop();
     }
 
-    // SPEECH RECOGNITION
-    useEffect(() => {
-
-        if (!assistantStarted || !userData?.assistantName) {
-            return
-        }
-
-        const SpeechRecognition =
-            window.SpeechRecognition ||
-            window.webkitSpeechRecognition
-
-        if (!SpeechRecognition) {
-
-            setAssistantMessage(
-                "Speech recognition is not supported in this browser."
-            )
-
-            return
-        }
-
-        const recognition = new SpeechRecognition()
-
-        recognition.continuous = true
-        recognition.interimResults = true
-        recognition.lang = "en-IN"
-
-        recognitionRef.current = recognition
-
-        // SAFE RECOGNITION
-        const safeRecognition = () => {
-
-            if (
-                assistantStartedRef.current &&
-                !isSpeakingRef.current &&
-                !isRecognizingRef.current &&
-                !permissionDeniedRef.current
-            ) {
-
-                try {
-                    recognition.start()
-                } catch (error) {
-
-                    if (error.name !== "InvalidStateError") {
-                        console.log("Recognition Start Error:", error)
-                    }
-                }
-            }
-        }
-
-        safeRecognitionRef.current = safeRecognition
-
-        // ON START
-        recognition.onstart = () => {
-
-            console.log("Recognition Started")
-
-            isRecognizingRef.current = true
-            setListening(true)
-        }
-
-        // ON END
-        recognition.onend = () => {
-
-            console.log("Recognition Ended")
-
-            isRecognizingRef.current = false
-            setListening(false)
-
-            if (
-                assistantStartedRef.current &&
-                !isSpeakingRef.current &&
-                !permissionDeniedRef.current
-            ) {
-
-                clearTimeout(restartTimeoutRef.current)
-
-                restartTimeoutRef.current = setTimeout(() => {
-                    safeRecognition()
-                }, 1000)
-            }
-        }
-
-        // ON ERROR
-        recognition.onerror = (event) => {
-
-            console.log("Recognition Error:", event.error)
-
-            if (
-                event.error === "not-allowed" ||
-                event.error === "service-not-allowed"
-            ) {
-
-                permissionDeniedRef.current = true
-
-                setAssistantMessage(
-                    "Please allow microphone permission."
-                )
-            }
-
-            if (event.error === "network") {
-
-                setAssistantMessage(
-                    "Speech network error. Trying again..."
-                )
-            }
-        }
-
-        // ON RESULT
-        recognition.onresult = async (event) => {
-
-            let finalTranscript = ""
-            let interimTranscript = ""
-
-            for (
-                let i = event.resultIndex;
-                i < event.results.length;
-                i++
-            ) {
-
-                const transcript =
-                    event.results[i][0].transcript
-
-                if (event.results[i].isFinal) {
-                    finalTranscript += transcript
-                } else {
-                    interimTranscript += transcript
-                }
-            }
-
-            if (interimTranscript) {
-                setHeardText(interimTranscript)
-            }
-
-            if (!finalTranscript.trim()) return
-
-            const transcript = finalTranscript.trim()
-
-            setHeardText(transcript)
-
-            console.log("Heard:", transcript)
-
-            if (processingRef.current) return
-
-            const assistantName =
-                userData.assistantName.trim().toLowerCase()
-
-            if (
-                transcript.toLowerCase().includes(assistantName)
-            ) {
-
-                processingRef.current = true
-
-                try {
-
-                    setAssistantMessage("Thinking...")
-
-                    const data =
-                        await getGeminiResponse(transcript)
-
-                    console.log("Gemini Response:", data)
-
-                    handleCommand(data)
-
-                } catch (error) {
-
-                    console.log("Gemini Error:", error)
-
-                    setAssistantMessage(
-                        "Something went wrong. Please try again."
-                    )
-
-                    speak("Something went wrong.")
-
-                } finally {
-
-                    processingRef.current = false
-                }
-            }
-        }
-
-        safeRecognition()
-
-        // FALLBACK
-        const fallback = setInterval(() => {
-
-            if (
-                assistantStartedRef.current &&
-                !isSpeakingRef.current &&
-                !isRecognizingRef.current &&
-                !permissionDeniedRef.current
-            ) {
-
-                console.log("Fallback: Restarting recognition")
-
-                safeRecognition()
-            }
-
-        }, 10000)
-
-        // CLEANUP
-        return () => {
-
-            clearInterval(fallback)
-            clearTimeout(restartTimeoutRef.current)
-
-            recognition.onresult = null
-            recognition.onstart = null
-            recognition.onend = null
-            recognition.onerror = null
-
-            recognition.stop()
-
-            recognitionRef.current = null
-            safeRecognitionRef.current = null
-
-            isRecognizingRef.current = false
-        }
-
-    }, [
-        assistantStarted,
-        userData?.assistantName,
-        getGeminiResponse
-    ])
-
-    return (
-
-        <div className="min-h-screen w-full bg-gradient-to-b from-[#02023d] to-black flex flex-col items-center justify-center px-4 py-10 relative">
-
-            {/* TOP BUTTONS */}
-            <div className="absolute top-5 right-5 flex gap-3">
-
-                <button
-                    onClick={() => navigate("/customize")}
-                    className="bg-white text-black px-5 py-3 rounded-full font-semibold"
-                >
-                    Customize
-                </button>
-
-                <button
-                    onClick={handleLogOut}
-                    className="bg-white text-black px-5 py-3 rounded-full font-semibold"
-                >
-                    Log Out
-                </button>
-
-            </div>
-
-            {/* ROBOT IMAGE */}
-            <div className="w-52 h-64 sm:w-60 sm:h-72 rounded-3xl overflow-hidden shadow-[0_0_35px_rgba(168,85,247,0.5)] mt-20">
-
-                <img
-                    src={userData?.assistantImage}
-                    alt="Jarvis"
-                    className="w-full h-full object-cover"
-                />
-
-            </div>
-
-            <h1 className="text-white text-2xl font-bold mt-5">
-                Hello, I am {userData?.assistantName}
-            </h1>
-
-            {/* ANIMATION */}
-            <div className="relative flex items-center justify-center w-40 h-40 mt-6">
-
-                <div
-                    className={`absolute inset-0 rounded-full border-2 ${
-                        isSpeaking
-                            ? "border-purple-400 animate-ping"
-                            : listening
-                                ? "border-cyan-400 animate-pulse"
-                                : "border-blue-900"
-                    }`}
-                />
-
-                <div
-                    className={`absolute w-28 h-28 rounded-full border-4 ${
-                        isSpeaking
-                            ? "border-purple-500 animate-spin"
-                            : listening
-                                ? "border-cyan-400 animate-pulse"
-                                : "border-blue-900"
-                    }`}
-                />
-
-                <div
-                    className={`w-20 h-20 rounded-full flex items-center justify-center text-3xl ${
-                        isSpeaking
-                            ? "bg-purple-600"
-                            : listening
-                                ? "bg-cyan-600"
-                                : "bg-blue-950"
-                    }`}
-                >
-                    {isSpeaking ? "🔊" : listening ? "🎙️" : "🤖"}
-                </div>
-
-            </div>
-
-            {/* STATUS */}
-            <h2 className="text-white text-lg font-semibold mt-4">
-                {isSpeaking
-                    ? "Jarvis is Speaking..."
-                    : listening
-                        ? "Jarvis is Listening..."
-                        : assistantStarted
-                            ? "Jarvis is Waiting..."
-                            : "Jarvis is Sleeping..."}
-            </h2>
-
-            {/* USER TEXT */}
-            <div className="w-full max-w-lg mt-6 bg-white/10 border border-white/20 rounded-xl p-4">
-
-                <h3 className="text-cyan-400 font-semibold mb-2">
-                    You said:
-                </h3>
-
-                <p className="text-white break-words">
-                    {heardText || "Your voice will appear here..."}
-                </p>
-
-            </div>
-
-            {/* JARVIS RESPONSE */}
-            <div className="w-full max-w-lg mt-3 bg-purple-500/10 border border-purple-400/30 rounded-xl p-4">
-
-                <h3 className="text-purple-300 font-semibold mb-2">
-                    Jarvis:
-                </h3>
-
-                <p className="text-white break-words">
-                    {assistantMessage || "Waiting for your command..."}
-                </p>
-
-            </div>
-
-            {/* POPUP BLOCK FALLBACK */}
-            {pendingLink && (
-
-                <button
-                    onClick={() => {
-                        window.open(pendingLink, "_blank")
-                    }}
-                    className="mt-4 bg-blue-500 hover:bg-blue-400 text-white font-bold px-8 py-3 rounded-full"
-                >
-                    Open Website
-                </button>
-
-            )}
-
-            {/* START / STOP */}
-            {!assistantStarted ? (
-
-                <button
-                    onClick={startAssistant}
-                    className="mt-6 bg-green-500 hover:bg-green-400 text-black font-bold px-10 py-4 rounded-full"
-                >
-                    Start Assistant
-                </button>
-
+    window.speechSynthesis.cancel();
+    speakingRef.current = false;
+    setIsSpeaking(false);
+  };
+
+  // Logout
+  const handleLogout = async () => {
+    try {
+      await axios.get(`${serverUrl}/api/auth/logout`, {
+        withCredentials: true
+      });
+
+      setUserData(null);
+      navigate("/signin");
+    } catch (error) {
+      console.error("Logout Error:", error);
+    }
+  };
+
+  useEffect(() => {
+    return () => {
+      startedRef.current = false;
+
+      if (recognitionRef.current) {
+        recognitionRef.current.stop();
+      }
+
+      window.speechSynthesis.cancel();
+    };
+  }, []);
+
+  return (
+    <div className="min-h-screen w-full bg-[#050816] text-white flex flex-col items-center px-4 py-6">
+
+      {/* Navbar */}
+      <div className="w-full max-w-5xl flex justify-between items-center">
+        <h1 className="text-2xl font-bold tracking-wider text-cyan-400">
+          JARVIS AI
+        </h1>
+
+        <button
+          onClick={handleLogout}
+          className="px-5 py-2 rounded-full border border-red-500 text-red-400 hover:bg-red-500 hover:text-white transition"
+        >
+          Logout
+        </button>
+      </div>
+
+      {/* Assistant */}
+      <div className="flex flex-col items-center justify-center flex-1 w-full max-w-3xl">
+
+        <div className="relative flex items-center justify-center w-72 h-72">
+
+          {/* Animated rings */}
+          <div
+            className={`absolute inset-0 rounded-full border-2 border-cyan-400/40 ${
+              listening || isSpeaking ? "animate-ping" : ""
+            }`}
+          />
+
+          <div
+            className={`absolute inset-5 rounded-full border border-blue-400/50 ${
+              listening || isSpeaking ? "animate-pulse" : ""
+            }`}
+          />
+
+          <div className="w-52 h-52 rounded-full bg-gradient-to-br from-cyan-500 via-blue-700 to-purple-800 flex items-center justify-center shadow-[0_0_60px_#0891b2]">
+
+            {userData?.assistantImage ? (
+              <img
+                src={userData.assistantImage}
+                alt="Jarvis"
+                className="w-full h-full rounded-full object-cover"
+              />
             ) : (
-
-                <button
-                    onClick={stopAssistant}
-                    className="mt-6 bg-red-500 hover:bg-red-400 text-white font-bold px-10 py-4 rounded-full"
-                >
-                    Stop Assistant
-                </button>
-
+              <h1 className="text-6xl font-bold">J</h1>
             )}
+
+          </div>
+        </div>
+
+        <h1 className="text-3xl font-bold mt-6">
+          Hey, I'm {userData?.assistantName || "Jarvis"}
+        </h1>
+
+        <p className="text-cyan-400 mt-3 text-sm tracking-widest uppercase">
+          {isSpeaking
+            ? "Jarvis is speaking..."
+            : listening
+            ? "Listening to you..."
+            : assistantStarted
+            ? "Assistant is ready"
+            : "Your personal AI assistant"}
+        </p>
+
+        {/* User command */}
+        <div className="w-full mt-8 bg-white/5 border border-white/10 rounded-2xl p-5">
+          <p className="text-gray-400 text-sm mb-2">
+            YOU SAID
+          </p>
+
+          <p className="text-lg min-h-7">
+            {heardText || "Your voice command will appear here..."}
+          </p>
+        </div>
+
+        {/* Jarvis response */}
+        <div className="w-full mt-4 bg-cyan-500/10 border border-cyan-400/20 rounded-2xl p-5">
+          <p className="text-cyan-400 text-sm mb-2">
+            JARVIS
+          </p>
+
+          <p className="text-lg min-h-7">
+            {assistantMessage}
+          </p>
+        </div>
+
+        {/* Start / Stop */}
+        <div className="flex gap-5 mt-8">
+
+          {!assistantStarted ? (
+            <button
+              onClick={startAssistant}
+              className="px-10 py-3 rounded-full bg-cyan-500 text-black font-bold hover:bg-cyan-400 transition shadow-lg shadow-cyan-500/30"
+            >
+              Start Assistant
+            </button>
+          ) : (
+            <button
+              onClick={stopAssistant}
+              className="px-10 py-3 rounded-full bg-red-500 text-white font-bold hover:bg-red-600 transition"
+            >
+              Stop Assistant
+            </button>
+          )}
 
         </div>
-    )
+
+      </div>
+    </div>
+  );
 }
 
-export default Home
+export default Home;
